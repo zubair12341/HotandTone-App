@@ -1,24 +1,51 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
-
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
+import { toastConfig } from '@/components/common/ToastConfig';
+import { useAuthStore } from '@/store/authStore';
+import { Colors } from '@/constants/theme';
+import SplashScreen from '@/components/common/SplashScreen';
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const hydrateToken = useAuthStore((s) => s.hydrateToken);
+  const isHydrated   = useAuthStore((s) => s.isHydrated);
+  const [showSplash, setShowSplash] = useState(true);
+
+  useEffect(() => {
+    hydrateToken();
+  }, []);
+
+  const handleSplashFinish = () => {
+    if (isHydrated) {
+      setShowSplash(false);
+    } else {
+      const interval = setInterval(() => {
+        if (useAuthStore.getState().isHydrated) {
+          clearInterval(interval);
+          setShowSplash(false);
+        }
+      }, 100);
+    }
+  };
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <View style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <StatusBar
+          style={showSplash ? 'light' : 'dark'}
+          backgroundColor={showSplash ? Colors.charcoal : Colors.background}
+        />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(auth)"  options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)"  options={{ headerShown: false }} />
+          <Stack.Screen name="waiver"  options={{ presentation: 'modal', headerShown: false }} />
+        </Stack>
+        <Toast config={toastConfig} />
+        {showSplash && <SplashScreen onFinish={handleSplashFinish} />}
+      </SafeAreaProvider>
+    </View>
   );
 }
