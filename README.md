@@ -169,8 +169,6 @@ EXPO_PUBLIC_FIREBASE_APP_ID=
 
 ## 📸 Screens (Recommended)
 
-> Add screenshots here:
-
 * Login / Register
 * Dashboard
 * Workout screen
